@@ -1,0 +1,190 @@
+// ============================================
+// ESQUEMA COMBINADO - BOT + DASHBOARD
+// ============================================
+
+generator client {
+    provider = "prisma-client-js"
+    binaryTargets = ["native", "linux-musl-arm64-openssl-3.0.x"]
+    output = "/home/ubuntu/discord_bot_streaming/nodejs_space/node_modules/.prisma/client"
+}
+
+datasource db {
+    provider = "postgresql"
+    url      = env("DATABASE_URL")
+}
+
+// ============================================
+// MODELOS DEL BOT DE DISCORD
+// ============================================
+
+model users {
+  id         Int      @id @default(autoincrement())
+  discordid  String   @unique
+  username   String
+  birthday   DateTime?
+  createdat  DateTime @default(now())
+}
+
+model temporarychannels {
+  id            Int      @id @default(autoincrement())
+  channelid     String   @unique
+  ownerid       String
+  textchannelid String?
+  createdat     DateTime @default(now())
+}
+
+model deletedmessages {
+  id        Int      @id @default(autoincrement())
+  messageid String
+  userid    String?
+  channelid String
+  content   String   @db.Text
+  deletedat DateTime @default(now())
+}
+
+model warnings {
+  id        Int      @id @default(autoincrement())
+  userid    String
+  username  String
+  reason    String   @db.Text
+  moderator String
+  createdat DateTime @default(now())
+}
+
+model giveaways {
+  id          Int      @id @default(autoincrement())
+  messageid   String   @unique
+  channelid   String
+  prize       String   @db.Text
+  winners     Int      @default(1)
+  endsat      DateTime
+  ended       Boolean  @default(false)
+  createdat   DateTime @default(now())
+  participants giveaway_participants[]
+}
+
+model giveaway_participants {
+  id         Int      @id @default(autoincrement())
+  giveawayid Int
+  userid     String
+  username   String
+  giveaway   giveaways @relation(fields: [giveawayid], references: [id], onDelete: Cascade)
+  createdat  DateTime @default(now())
+
+  @@unique([giveawayid, userid])
+}
+
+model suggestions {
+  id          Int      @id @default(autoincrement())
+  messageid   String   @unique
+  userid      String
+  username    String
+  suggestion  String   @db.Text
+  status      String   @default("pending") // pending, approved, rejected
+  createdat   DateTime @default(now())
+}
+
+// ============================================
+// MODELOS DEL DASHBOARD WEB
+// ============================================
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String    @unique
+  password      String?
+  role          String    @default("admin")
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  accounts      Account[]
+  sessions      Session[]
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model Announcement {
+  id          String   @id @default(cuid())
+  title       String
+  description String
+  color       String   @default("#7C3AED")
+  imageUrl    String?
+  channelId   String
+  messageId   String?
+  sentAt      DateTime @default(now())
+  createdAt   DateTime @default(now())
+}
+
+model BotStats {
+  id                 String   @id @default(cuid())
+  announcementsSent  Int      @default(0)
+  giveawaysRun       Int      @default(0)
+  updatedAt          DateTime @updatedAt
+}
+
+model Giveaway {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  prize       String
+  endsAt      DateTime
+  status      String   @default("active")
+  winnerId    String?
+  winnerName  String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  winners     Winner[]
+}
+
+model Winner {
+  id          String   @id @default(cuid())
+  discordId   String
+  displayName String
+  prize       String
+  giveawayId  String
+  giveaway    Giveaway @relation(fields: [giveawayId], references: [id], onDelete: Cascade)
+  wonAt       DateTime @default(now())
+}
+
+model Poll {
+  id          String   @id @default(cuid())
+  question    String
+  options     String[] // Array de opciones
+  channelId   String?
+  messageId   String?
+  status      String   @default("active") // active, ended
+  endsAt      DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
